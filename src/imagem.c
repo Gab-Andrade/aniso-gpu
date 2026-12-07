@@ -53,13 +53,11 @@ int imagem_criar(Imagem *img, int largura, int altura)
         fprintf(stderr, "imagem: tamanho inválido %d x %d\n", largura, altura);
         return -1;
     }
-    /* confere estouro antes de multiplicar */
-    if ((size_t)largura > SIZE_MAX / 3 / sizeof(float) / (size_t)altura) {
+    if ((size_t)largura > SIZE_MAX / 3 / (size_t)altura) {   /* estouro? */
         fprintf(stderr, "imagem: %d x %d é grande demais\n", largura, altura);
         return -1;
     }
-    size_t n = (size_t)largura * altura * 3;
-    img->dados = malloc(n * sizeof(float));
+    img->dados = malloc((size_t)largura * altura * 3);
     if (img->dados == NULL) {
         fprintf(stderr, "imagem: sem memória para %d x %d\n", largura, altura);
         return -1;
@@ -97,24 +95,12 @@ int imagem_ler(const char *caminho, Imagem *img)
     }
 
     size_t n = (size_t)largura * altura * 3;
-    unsigned char *bytes = malloc(n);
-    if (bytes == NULL) {
-        fprintf(stderr, "%s: sem memória\n", caminho);
-        imagem_liberar(img);
-        fclose(f);
-        return -1;
-    }
-    if (fread(bytes, 1, n, f) != n) {
+    if (fread(img->dados, 1, n, f) != n) {
         fprintf(stderr, "%s: arquivo cortado (faltam pixels)\n", caminho);
-        free(bytes);
         imagem_liberar(img);
         fclose(f);
         return -1;
     }
-    for (size_t i = 0; i < n; i++)
-        img->dados[i] = (float)bytes[i];
-
-    free(bytes);
     fclose(f);
     return 0;
 }
@@ -128,22 +114,8 @@ int imagem_gravar(const char *caminho, const Imagem *img)
     }
 
     size_t n = (size_t)img->largura * img->altura * 3;
-    unsigned char *bytes = malloc(n);
-    if (bytes == NULL) {
-        fprintf(stderr, "%s: sem memória\n", caminho);
-        fclose(f);
-        return -1;
-    }
-    for (size_t i = 0; i < n; i++) {        /* float -> byte, com limite e arredondamento */
-        float v = img->dados[i];
-        if (v < 0.0f)   v = 0.0f;
-        if (v > 255.0f) v = 255.0f;
-        bytes[i] = (unsigned char)(v + 0.5f);
-    }
-
     int ok = fprintf(f, "P6\n%d %d\n255\n", img->largura, img->altura) > 0
-          && fwrite(bytes, 1, n, f) == n;
-    free(bytes);
+          && fwrite(img->dados, 1, n, f) == n;
 
     if (fclose(f) != 0)                     /* fclose também grava o que estava no buffer */
         ok = 0;

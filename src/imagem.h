@@ -4,19 +4,22 @@
 #ifndef IMAGEM_H
 #define IMAGEM_H
 
+#include <stddef.h>
+
 /* O nvcc compila o .cu como C++; isto deixa as funções em C visíveis lá. */
 #ifdef __cplusplus
 extern "C" {
 #endif
 
+/* Igual à OpenCV (CV_8UC3): 3 canais de 8 bits por pixel, linha após linha. */
 typedef struct {
     int largura;
     int altura;
-    float *dados;   /* largura * altura * 3 valores (R,G,B intercalados), 0..255 */
+    unsigned char *dados;   /* largura * altura * 3 bytes (R,G,B intercalados) */
 } Imagem;
 
 /* Posição do canal c (0=R, 1=G, 2=B) do pixel (x, y) no vetor dados. */
-#define IDX(img, x, y, c) ((((size_t)(y) * (img)->largura) + (x)) * 3 + (c))
+#define IDX(largura, x, y, c) ((((size_t)(y) * (largura)) + (x)) * 3 + (c))
 
 /* Todas devolvem 0 se deu certo e -1 em erro (com mensagem no stderr). */
 int  imagem_criar(Imagem *img, int largura, int altura);

@@ -8,8 +8,8 @@ versões: **serial**, **OpenMP** e **CUDA**. Depois compara o tempo de OpenMP e
 CUDA conforme o tamanho da imagem cresce (gráfico T × n).
 
 O filtro tira o ruído da imagem sem borrar as bordas. A cada iteração, cada
-pixel novo depende só dele e dos 4 vizinhos na imagem anterior — por isso
-cada thread da GPU calcula 1 pixel.
+pixel novo depende só dele e dos seus **8 vizinhos** na imagem anterior — por
+isso cada thread da GPU calcula 1 pixel.
 
 ## Estrutura e responsáveis
 
@@ -51,11 +51,14 @@ cada thread da GPU calcula 1 pixel.
 
     ./aniso_serial entrada.ppm saida.ppm <alpha> <K> <niters>
 
-| Parâmetro | O que é                                              | Exemplo |
-|-----------|------------------------------------------------------|---------|
-| `alpha`   | passo de tempo de cada iteração (entre 0 e 0,25)     | `0.1`   |
-| `K`       | sensibilidade às bordas (maior = borra mais)         | `20`    |
-| `niters`  | número de iterações                                  | `50`    |
+| Parâmetro | O que é                                                      | Exemplo |
+|-----------|--------------------------------------------------------------|---------|
+| `alpha`   | passo de cada iteração (> 0; com 8 vizinhos, até ~0,125)     | `0.1`   |
+| `K`       | sensibilidade às bordas: sigma = K·3·255 (típico 0,01 a 0,1) | `0.02`  |
+| `niters`  | número de iterações (0 = devolve a imagem igual)             | `20`    |
+
+Cada programa imprime uma linha CSV: `versao,largura,altura,niters,tempo_s`.
+O tempo medido é só o do filtro (todas as iterações), sem ler e gravar arquivo.
 
 As imagens são **PPM (P6)**: RGB, 8 bits por canal. Para converter:
 
@@ -74,9 +77,10 @@ As imagens são **PPM (P6)**: RGB, 8 bits por canal. Para converter:
 3. Os arquivos do Colab somem ao fechar: baixe os resultados antes.
 
 ## Fonte
-OpenCV — `opencv_contrib`, módulo `ximgproc`, função `anisotropicDiffusion`,
+OpenCV — `opencv_contrib`, módulo `ximgproc`, arquivo
+`modules/ximgproc/src/anisodiff.cpp`, função `anisotropicDiffusion`,
 versão 5.1.0 (licença Apache 2.0).
-https://docs.opencv.org/5.1.0/df/d2d/group__ximgproc.html
+https://github.com/opencv/opencv_contrib/blob/5.1.0/modules/ximgproc/src/anisodiff.cpp
 
 ## Declaração de uso de IA
 Parte do código e dos documentos foi produzida com auxílio do Claude

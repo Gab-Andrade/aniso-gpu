@@ -7,7 +7,7 @@ CC     = gcc
 CFLAGS = -O2 -Wall -Wextra -std=gnu11
 LIBS   = -lm
 NVCC   = nvcc
-NVFLAGS = -O2
+NVFLAGS = -O2 -fmad=false
 
 COMUM = src/imagem.c src/tempo.c
 
