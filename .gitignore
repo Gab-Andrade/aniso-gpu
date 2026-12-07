@@ -1,0 +1,6 @@
+aniso_serial
+aniso_omp
+aniso_cuda
+*.ppm
+*.o
+results/*.csv
