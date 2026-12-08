@@ -3,9 +3,9 @@
 **Responsáveis:** João Pedro Tomaz (corretude) e José Neto (desempenho)
 
 ## Ambiente
-- Corretude rodada em: Intel Core i5-1145G7 @ 2.60GHz (4 núcleos físicos, 8 threads), CachyOS Linux (Kernel 7.3.6-1-cachyos) *(CUDA a rodar no Google Colab com GPU T4)*
-- gcc: `gcc (GCC) 16.2.1 20261122`
-- nvcc: *(aguardando execução da versão CUDA)*
+- Corretude rodada em: Intel Core i5-1145G7 @ 2.60GHz (4 núcleos físicos, 8 threads), CachyOS Linux (Kernel 7.3.6-1-cachyos) — CPU + OpenCV 5.1.0; e Google Colab com GPU NVIDIA Tesla T4 (Ubuntu 24.04) — bateria completa (CPU + OpenCV 5.1.0 + CUDA)
+- gcc: `gcc (GCC) 16.2.1 20261122` (local) / `gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0` (Colab)
+- nvcc: `Build cuda_13.0.r13.0/compiler.36424714_0` (Colab)
 
 ## 1. Corretude (João Pedro Tomaz)
 
@@ -20,15 +20,15 @@ Como rodar: `bash tests/run_tests.sh`
 | Serial = entrada com 0 iterações | 8 | 8 |
 | Serial = OpenCV | 24 | 24 |
 | OpenMP = serial (1, 2 e 4 threads) | 96 | 96 |
-| CUDA = serial | *(aguardando execução em GPU)* | |
-| Recusa entradas erradas | 18 | 18 |
-| **Total** | **178** | **178** |
+| CUDA = serial | 32 | 32 |
+| Recusa entradas erradas | 27 | 27 |
+| **Total** | **219** | **219** |
 
 Tabela completa: `results/tests.csv`.
 
 Observações:
 - **Bug na OpenCV 5.1.0 original (item A1 de `docs/REVISOES.md`):** na primeira execução com OpenCV 5.1.0 real, 21 de 24 casos de `serial_x_opencv` falharam nas bordas quando `niters >= 2`. Conforme apontado pelo Augusto na revisão (`anisodiff.cpp:282`), a OpenCV chama `copyMakeBorder` sobre uma ROI sem `BORDER_ISOLATED` a partir da 2ª iteração, lendo lixo na margem e tornando-se não determinística. Contornado em `tests/confere_opencv.py` chamando a OpenCV `n` vezes com `niters = 1` (replicando a borda corretamente a cada passo); após o ajuste, **24 de 24** casos bateram byte a byte com a nossa serial.
-- Bateria CPU + OpenCV 5.1.0 validada localmente (**178 de 178 passaram**, 0 falhas). Falta apenas rodar na GPU NVIDIA (Google Colab T4) para acrescentar os casos de CUDA (32 comparações + 9 entradas erradas = 41 casos extras).
+- **Bateria completa validada (219 de 219 passaram, 0 falhas):** Serial, OpenMP (1, 2 e 4 threads), OpenCV 5.1.0 e CUDA (GPU T4 no Google Colab) produziram saída idêntica byte a byte (`cmp`) em todos os tamanhos e parâmetros testados, e as 3 versões recusaram corretamente todas as 27 entradas inválidas (9 por versão).
 
 ## 2. Desempenho (José Neto)
 
