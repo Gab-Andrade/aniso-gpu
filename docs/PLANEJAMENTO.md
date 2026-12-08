@@ -4,7 +4,7 @@
 **Tema:** portar para GPU o filtro de difusão anisotrópica (Perona-Malik) da OpenCV
 **Gestor:** Gabriel
 **Data do seminário:** 08/12/2026
-**Última atualização:** 07/12/2026
+**Última atualização:** 08/12/2026
 
 > Documento vivo: atualizado a cada entrega (seção "Andamento" no fim).
 
@@ -56,6 +56,7 @@ referência.
 | Argumentos lidos com `strtof`/`strtol`, recusando `inf` e `nan` | lição do seminário MPI: não aceitar lixo em silêncio |
 | Tempo medido = só o filtro (todas as iterações) | comparação justa; na CUDA entram também as 2 cópias da imagem |
 | Saída CSV: `versao,largura,altura,niters,tempo_s` | alimenta o gráfico T × n |
+| OpenMP: `parallel for` nas linhas, `schedule(static)` | linhas independentes e de custo igual; barreira implícita entre iterações |
 | CUDA: 1 thread por pixel, blocos de 16 × 16 | conta independente por pixel; 256 threads por bloco |
 | CUDA: tabela de pesos em memória constante | pequena, só leitura, todas as threads leem |
 | CUDA: compilar com `-fmad=false` | sem isso a GPU usa FMA, o arredondamento muda e a saída deixa de ser idêntica à serial |
@@ -76,19 +77,19 @@ referência.
 
 ## Tarefas
 
-| Tarefa                             | Arquivos                           | Responsável      | Revisor |
-|------------------------------------|------------------------------------|------------------|---------|
-| Estrutura, README e Makefile       | `README.md`, `Makefile`            | Gabriel          | —       |
-| Leitura e gravação da imagem       | `src/imagem.c`, `src/imagem.h`     | Gabriel          | Augusto |
-| Medição de tempo                   | `src/tempo.c`, `src/tempo.h`       | Pedro Salles     | Augusto |
-| Versão serial (linha de base)      | `src/aniso_serial.c`               | Pedro Salles     | Augusto |
-| Versão OpenMP                      | `src/aniso_omp.c`                  | Matheus          | Augusto |
-| Versão CUDA                        | `src/aniso_cuda.cu`                | Gabriel          | Renan   |
-| Mapa de dados host/device          | `docs/MAPA-DE-DADOS.md`            | Gabriel          | Renan   |
-| Testes de corretude                | `tests/`, `docs/TESTES.md`         | João Pedro Tomaz | —       |
-| Benchmark e gráfico T × n          | `bench/`, `docs/TESTES.md`         | José Neto        | —       |
-| Revisão de código                  | `docs/REVISOES.md`                 | Augusto, Renan   | —       |
-| Slides e roteiro                   | `slides/`                          | João Pedro       | todos   |
+| Tarefa                             | Arquivos                           | Responsável      | Revisor | Situação |
+|------------------------------------|------------------------------------|------------------|---------|----------|
+| Estrutura, README e Makefile       | `README.md`, `Makefile`            | Gabriel          | —       | no repositório |
+| Leitura e gravação da imagem       | `src/imagem.c`, `src/imagem.h`     | Gabriel          | Augusto | no repositório |
+| Medição de tempo                   | `src/tempo.c`, `src/tempo.h`       | Pedro Salles     | Augusto | no repositório (07/12) |
+| Versão serial (linha de base)      | `src/aniso_serial.c`               | Pedro Salles     | Augusto | no repositório (07/12) |
+| Versão OpenMP                      | `src/aniso_omp.c`                  | Matheus          | Augusto | no repositório (08/12, enviada pelo gestor) |
+| Versão CUDA                        | `src/aniso_cuda.cu`                | Gabriel          | Renan   | no repositório; falta testar na GPU |
+| Mapa de dados host/device          | `docs/MAPA-DE-DADOS.md`            | Gabriel          | Renan   | no repositório |
+| Testes de corretude                | `tests/`, `docs/TESTES.md`         | João Pedro Tomaz | —       | scripts e modelo no repositório (07/12); falta a rodada com CUDA |
+| Benchmark e gráfico T × n          | `bench/`, `docs/TESTES.md`         | José Neto        | —       | a fazer |
+| Revisão de código                  | `docs/REVISOES.md`                 | Augusto, Renan   | —       | a fazer |
+| Slides e roteiro                   | `slides/`                          | João Pedro       | todos   | a fazer |
 
 ## Cronograma (por fases)
 
@@ -98,9 +99,9 @@ Status: ☐ a fazer · ◐ em andamento · ☑ concluído
 |------|-------------------------------------------------|-------------------|------------|--------|
 | 0    | Escolher o código, criar o repositório e o plano | Gabriel          | —          | ☑      |
 | 1    | Estrutura, README, Makefile, `imagem.*`         | Gabriel           | 0          | ☑      |
-| 2    | `tempo.*` e versão serial                       | Pedro Salles      | 1          | ◐      |
+| 2    | `tempo.*` e versão serial                       | Pedro Salles      | 1          | ☑      |
 | 3    | Mapa de dados host/device                       | Gabriel           | 1          | ☑      |
-| 4    | Versão OpenMP                                   | Matheus           | 2          | ◐      |
+| 4    | Versão OpenMP                                   | Matheus           | 2          | ☑      |
 | 5    | Versão CUDA (testada no Colab ou num PC com GPU) | Gabriel          | 2, 3       | ◐      |
 | 6    | Testes de corretude (as 3 versões dão a mesma saída) | João Pedro Tomaz | 4, 5    | ◐      |
 | 7    | Revisão do código                               | Augusto, Renan    | 4, 5       | ◐      |
@@ -145,7 +146,14 @@ Anotar o processador (núcleos) e a GPU usados (`results/maquina.txt`).
   de PPM (`imagem.*`). Ao ler o código original, corrigido: são 8 vizinhos, os
   pixels são bytes arredondados a cada iteração, e K é uma fração (sigma = K·3·255).
 - **07/12:** tarefas enviadas a todos (Pedro, Matheus, João Pedro Tomaz, José
-  Neto, Augusto, Renan, João Pedro). Serial, OpenMP, testes e benchmark
-  conferidos antes do envio no PC do gestor: 154 de 154 testes passando,
-  OpenMP idêntica à serial. Versão CUDA e mapa de dados no repositório;
-  `Makefile` com `-fmad=false`.
+  Neto, Augusto, Renan, João Pedro). Versão CUDA e mapa de dados no
+  repositório; `Makefile` com `-fmad=false`.
+- **07/12:** João Pedro Tomaz subiu os scripts de teste (`tests/`) e o modelo
+  do `docs/TESTES.md`; acrescentou ao `confere_opencv.py` um aviso quando a
+  imagem não pode ser lida. Pedro subiu `tempo.*` e a versão serial.
+- **08/12:** Matheus ficou sem PC; o gestor subiu `src/aniso_omp.c` (Matheus)
+  a partir da tarefa preparada. Com o código do GitHub + OpenMP, a bateria de
+  corretude passou em **154 de 154** casos (serial e OpenMP, sem CUDA; OpenMP
+  idêntica à serial com 1, 2 e 4 threads).
+- **Próximo:** testar a CUDA no Colab → rodada completa dos testes com CUDA
+  (Tomaz) → revisões (Augusto, Renan) → benchmark (Neto) → slides → ensaio.
