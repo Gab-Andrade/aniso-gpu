@@ -1,0 +1,5 @@
+data: 08/12/2026 13:46
+cpu: AMD Ryzen 7 5700X3D 8-Core Processor
+nucleos (nproc): 16 | threads OpenMP: 8 16
+gpu: NVIDIA GeForce RTX 5070, 12227 MiB
+niters: 10 | repeticoes: 5 | alpha: 0.1 | K: 0.02
