@@ -16,19 +16,19 @@ Como rodar: `bash tests/run_tests.sh`
 
 | O que foi testado | Casos | Passaram |
 |---|---|---|
-| Serial roda | *(aguardando `aniso_serial.c`)* | |
-| Serial = entrada com 0 iterações | *(aguardando `aniso_serial.c`)* | |
-| Serial = OpenCV | *(aguardando `aniso_serial.c`)* | |
-| OpenMP = serial (1, 2 e 4 threads) | *(aguardando `aniso_omp.c`)* | |
+| Serial roda | 32 | 32 |
+| Serial = entrada com 0 iterações | 8 | 8 |
+| Serial = OpenCV | 24 | 24 |
+| OpenMP = serial (1, 2 e 4 threads) | 96 | 96 |
 | CUDA = serial | *(aguardando execução em GPU)* | |
-| Recusa entradas erradas | *(aguardando binários)* | |
-| **Total** | | |
+| Recusa entradas erradas | 18 | 18 |
+| **Total** | **178** | **178** |
 
 Tabela completa: `results/tests.csv`.
 
 Observações:
-- Scripts de teste (`tests/gera_imagem.py`, `tests/confere_opencv.py` e `tests/run_tests.sh`) prontos e validados.
-- A bateria completa será executada assim que `src/tempo.c`, `src/aniso_serial.c` (Pedro Salles) e `src/aniso_omp.c` (Matheus) forem publicados no repositório.
+- **Bug na OpenCV 5.1.0 original (item A1 de `docs/REVISOES.md`):** na primeira execução com OpenCV 5.1.0 real, 21 de 24 casos de `serial_x_opencv` falharam nas bordas quando `niters >= 2`. Conforme apontado pelo Augusto na revisão (`anisodiff.cpp:282`), a OpenCV chama `copyMakeBorder` sobre uma ROI sem `BORDER_ISOLATED` a partir da 2ª iteração, lendo lixo na margem e tornando-se não determinística. Contornado em `tests/confere_opencv.py` chamando a OpenCV `n` vezes com `niters = 1` (replicando a borda corretamente a cada passo); após o ajuste, **24 de 24** casos bateram byte a byte com a nossa serial.
+- Bateria CPU + OpenCV 5.1.0 validada localmente (**178 de 178 passaram**, 0 falhas). Falta apenas rodar na GPU NVIDIA (Google Colab T4) para acrescentar os casos de CUDA (32 comparações + 9 entradas erradas = 41 casos extras).
 
 ## 2. Desempenho (José Neto)
 

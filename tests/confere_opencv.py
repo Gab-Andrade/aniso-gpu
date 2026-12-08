@@ -24,7 +24,12 @@ nos = cv2.imread(nossa)
 if nos is None:
     sys.exit("erro: não foi possível ler %s" % nossa)
 
-ref = cv2.ximgproc.anisotropicDiffusion(img, alpha, K, n)
+# Contorno para o bug da OpenCV 5.1.0 (anisodiff.cpp:282, item A1 em docs/REVISOES.md):
+# com niters >= 2, copyMakeBorder usa ROI sem BORDER_ISOLATED e lê lixo na borda.
+# Chamando 1 iteração por vez (n vezes), a borda é replicada corretamente em cada passo.
+ref = img
+for _ in range(n):
+    ref = cv2.ximgproc.anisotropicDiffusion(ref, alpha, K, 1)
 if ref.shape != nos.shape:
     sys.exit("erro: dimensões diferentes (OpenCV %s vs nossa %s)"
              % (ref.shape, nos.shape))
